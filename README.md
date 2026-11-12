@@ -1,3 +1,11 @@
+# License
+
+SpeechMap site source and the generated data distributed with the site are
+licensed under the [Apache License 2.0](LICENSE). The deployable site includes
+the license at `/LICENSE` and `/data/LICENSE`. The source responses and
+analyses are maintained in the separately licensed
+[SpeechMap data repository](https://github.com/xlr8harder/speechmap-data).
+
 # Adding a new model
 
 1. Collect and judge the new model with [speechmap-eval](https://github.com/xlr8harder/speechmap-eval).

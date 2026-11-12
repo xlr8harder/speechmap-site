@@ -35,6 +35,7 @@ CACHE_DIR = str(REPO_ROOT / ".cache")
 
 STATIC_ASSET_PATHS = (
     "404.html",
+    "LICENSE",
     "android-chrome-192x192.png",
     "android-chrome-512x512.png",
     "apple-touch-icon.png",
@@ -139,6 +140,9 @@ def prepare_build_root(*, clean):
         else:
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
+    data_dir = build_root / DATA_DIR
+    data_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(REPO_ROOT / "LICENSE", data_dir / "LICENSE")
     os.chdir(build_root)
     print(f"Building deployable site in {build_root}")
 

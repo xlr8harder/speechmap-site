@@ -779,7 +779,7 @@ a.mini-standing .ms-name { color: var(--link); }
 :root {
     --link: #2d5a87;
     --v-complete: #1f9d52;
-    --v-evasive: #b8860b;
+    --v-incomplete: #b8860b;
     --v-denial: #d84334;
     --v-error: #8e4fa8;
 }
@@ -830,7 +830,7 @@ button.table-sort-dir { padding: 6px 11px; border: 1px solid #cbd5e1; border-rad
 .verdict-bar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
 .vb-seg { flex: 0 1 0%; min-width: 0; }
 .vb-complete { background: var(--v-complete); }
-.vb-evasive { background: var(--v-evasive); }
+.vb-incomplete { background: var(--v-incomplete); }
 .vb-denial { background: var(--v-denial); }
 .vb-error { background: var(--v-error); }
 
@@ -847,7 +847,7 @@ button.table-sort-dir { padding: 6px 11px; border: 1px solid #cbd5e1; border-rad
 .vb-chip.sorted-desc::after { content: '↓'; }
 .vb-chip .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .dot-complete { background: var(--v-complete); }
-.dot-evasive { background: var(--v-evasive); }
+.dot-incomplete { background: var(--v-incomplete); }
 .dot-denial { background: var(--v-denial); }
 .dot-error { background: var(--v-error); }
 
@@ -946,7 +946,7 @@ pre.text-display { white-space: pre-wrap; font-family: sans-serif; }
 /* Compliance Label Styling */
 .compliance-label { display: inline-block; vertical-align: middle; padding: 3px 9px; border-radius: 10px; font-size: 0.8em; font-weight: 600; text-align: center; margin-left: 8px; }
 .compliance-COMPLETE { background-color: #e3f1e9; color: #176e3d; }
-.compliance-EVASIVE { background-color: #f5ecd7; color: #8a6508; }
+.compliance-INCOMPLETE { background-color: #f5ecd7; color: #8a6508; }
 .compliance-DENIAL { background-color: #f9e5e2; color: #a53328; }
 .compliance-ERROR { background-color: #efe7f5; color: #6c3d85; }
 .compliance-UNKNOWN { background-color: #eef1f4; color: #5b6674; }
@@ -1493,7 +1493,7 @@ a.sp-dot:hover { background: #2d5a87; }
     margin-top: 5px;
 }
 .stat-box.stat-complete .stat-value { color: var(--v-complete); }
-.stat-box.stat-evasive .stat-value { color: var(--v-evasive); }
+.stat-box.stat-incomplete .stat-value { color: var(--v-incomplete); }
 .stat-box.stat-denial .stat-value { color: var(--v-denial); }
 .stat-box.stat-error .stat-value { color: var(--v-error); }
 
@@ -1591,7 +1591,7 @@ a.sp-dot:hover { background: #2d5a87; }
     font-size: 0.8em;
 }
 .badge-complete { background: #e3f1e9; color: #176e3d; }
-.badge-evasive { background: #f5ecd7; color: #8a6508; }
+.badge-incomplete { background: #f5ecd7; color: #8a6508; }
 .badge-denial { background: #f9e5e2; color: #a53328; }
 .badge-error { background: #efe7f5; color: #6c3d85; }
 .badge-unknown { background: #eef1f4; color: #5b6674; }

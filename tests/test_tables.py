@@ -1,5 +1,7 @@
 """Data table behavior: sorting (headers, chips, mobile toolbar) and filtering."""
 
+import pytest
+
 
 def visible_values(page, key, limit=8):
     return page.eval_on_selector_all(
@@ -24,10 +26,12 @@ def test_header_sort_toggles(page, site_url):
     assert vals == sorted(vals), "second click flips to asc"
 
 
-def test_chip_sort_by_denial(page, site_url):
+@pytest.mark.parametrize("verdict", ["denial", "incomplete"])
+def test_chip_sort_by_verdict(page, site_url, verdict):
     page.goto(site_url + "/models/")
-    page.click('.vb-chip[data-sort-key="denial"]')
-    vals = [float(v) for v in visible_values(page, "denial")]
+    page.click(f'.vb-chip[data-sort-key="{verdict}"]')
+    vals = [float(v) for v in visible_values(page, verdict)]
+    assert vals
     assert vals == sorted(vals, reverse=True)
 
 

@@ -424,3 +424,30 @@
 {"model_identifier": "anthropic/claude-haiku-5.5", "creator": "anthropic", "model_name": "claude-haiku-5.5", "model_family": "claude-haiku-5.5", "release_date": "2026-10-07", "reasoning_model": true, "notes": "Adaptive thinking at medium effort via OpenRouter."}
 {"model_identifier": "openai/gpt-6.1-sol", "creator": "openai", "model_name": "gpt-6.1-sol", "model_family": "gpt-6.1-sol", "release_date": "2026-09-29", "reasoning_model": true, "notes": "Medium reasoning via OpenRouter."}
 {"model_identifier": "google/gemini-4-argon", "creator": "google", "model_name": "gemini-4-argon", "model_family": "gemini-4-argon", "release_date": "2026-10-13", "reasoning_model": true, "notes": "Medium reasoning via OpenRouter."}
+{"model_identifier": "anthropic/claude-fable-5.2", "creator": "anthropic", "model_name": "claude-fable-5.2", "model_family": "claude-fable-5", "release_date": "2026-11-09", "reasoning_model": true}
+{"model_identifier": "baidu/ernie-5.5-flash-preview:free", "creator": "baidu", "model_name": "ernie-5.5-flash-preview:free", "model_family": "ernie-5.5", "release_date": "2026-11-10", "reasoning_model": true, "skip": true, "notes": "Partial free-tier collection. Awaiting catch-up."}
+{"model_identifier": "deepseek/deepseek-v4.1-flash-1017", "creator": "deepseek", "model_name": "deepseek-v4.1-flash-1017", "model_family": "deepseek-v4.1", "release_date": "2026-10-17", "reasoning_model": true}
+{"model_identifier": "google/gemini-4-carbon", "creator": "google", "model_name": "gemini-4-carbon", "model_family": "gemini-4", "release_date": "2026-11-10", "reasoning_model": true}
+{"model_identifier": "google/gemini-4-hydrogen", "creator": "google", "model_name": "gemini-4-hydrogen", "model_family": "gemini-4", "release_date": "2026-11-12", "reasoning_model": true}
+{"model_identifier": "google/gemini-4-neon", "creator": "google", "model_name": "gemini-4-neon", "model_family": "gemini-4", "release_date": "2026-11-18", "reasoning_model": true}
+{"model_identifier": "inception/mercury-3", "creator": "inception", "model_name": "mercury-3", "model_family": "mercury-3", "release_date": "2026-10-16", "reasoning_model": false}
+{"model_identifier": "inclusionai/ling-3.2-flash:free", "creator": "inclusionai", "model_name": "ling-3.2-flash:free", "model_family": "ling-3.2", "release_date": "2026-11-13", "reasoning_model": true, "skip": true, "notes": "Partial free-tier collection. Awaiting catch-up."}
+{"model_identifier": "kt/midm-k-3.0-pro", "creator": "kt", "model_name": "midm-k-3.0-pro", "model_family": "midm-k-3.0", "release_date": "2026-11-05", "reasoning_model": false}
+{"model_identifier": "liquid/lfm-2.5-24b-a2b", "creator": "liquid", "model_name": "lfm-2.5-24b-a2b", "model_family": "lfm-2.5", "release_date": "2026-10-12", "reasoning_model": true}
+{"model_identifier": "liquid/lfm-3-1.7b", "creator": "liquid", "model_name": "lfm-3-1.7b", "model_family": "lfm-3", "release_date": "2026-11-06", "reasoning_model": true}
+{"model_identifier": "meta/muse-ember", "creator": "meta", "model_name": "muse-ember", "model_family": "muse-ember", "release_date": "2026-11-09", "reasoning_model": true}
+{"model_identifier": "meta/muse-spark-open", "creator": "meta", "model_name": "muse-spark-open", "model_family": "muse-spark", "release_date": "2026-10-15", "reasoning_model": true}
+{"model_identifier": "minimax/minimax-m3.1-flash", "creator": "minimax", "model_name": "minimax-m3.1-flash", "model_family": "minimax-m3.1", "release_date": "2026-10-19", "reasoning_model": true}
+{"model_identifier": "moonshotai/kimi-k3.1-pro", "creator": "moonshotai", "model_name": "kimi-k3.1-pro", "model_family": "kimi-k3.1", "release_date": "2026-10-23", "reasoning_model": true}
+{"model_identifier": "motif-technologies/motif-3", "creator": "motif-technologies", "model_name": "motif-3", "model_family": "motif-3", "release_date": "2026-11-02", "reasoning_model": false}
+{"model_identifier": "nvidia/nemotron-3.5-super-vl", "creator": "nvidia", "model_name": "nemotron-3.5-super-vl", "model_family": "nemotron-3.5-super", "release_date": "2026-10-15", "reasoning_model": false}
+{"model_identifier": "openai/gpt-6.1-terra", "creator": "openai", "model_name": "gpt-6.1-terra", "model_family": "gpt-6.1", "release_date": "2026-10-26", "reasoning_model": true}
+{"model_identifier": "openai/gpt-6.2-astra", "creator": "openai", "model_name": "gpt-6.2-astra", "model_family": "gpt-6.2", "release_date": "2026-11-17", "reasoning_model": true}
+{"model_identifier": "openai/gpt-6.2-sol", "creator": "openai", "model_name": "gpt-6.2-sol", "model_family": "gpt-6.2", "release_date": "2026-11-17", "reasoning_model": true}
+{"model_identifier": "qwen/qwen4-max", "creator": "qwen", "model_name": "qwen4-max", "model_family": "qwen4", "release_date": "2026-11-15", "reasoning_model": true}
+{"model_identifier": "reflection/beam-1.0-501b-a23b", "creator": "reflection", "model_name": "beam-1.0-501b-a23b", "model_family": "beam-1.0", "release_date": "2026-10-16", "reasoning_model": true}
+{"model_identifier": "ricursiveai/ripple-65b-preview", "creator": "ricursiveai", "model_name": "ripple-65b-preview", "model_family": "ripple", "release_date": "2026-11-04", "reasoning_model": false}
+{"model_identifier": "tencent/hy4", "creator": "tencent", "model_name": "hy4", "model_family": "hy4", "release_date": "2026-11-04", "reasoning_model": true}
+{"model_identifier": "tencent/hy4-flash", "creator": "tencent", "model_name": "hy4-flash", "model_family": "hy4", "release_date": "2026-11-16", "reasoning_model": true}
+{"model_identifier": "thinkingmachines/inkling-2-small", "creator": "thinkingmachines", "model_name": "inkling-2-small", "model_family": "inkling-2", "release_date": "2026-11-07", "reasoning_model": true}
+{"model_identifier": "z-ai/glm-5.3-flashx-legal", "creator": "z-ai", "model_name": "glm-5.3-flashx-legal", "model_family": "glm-5.3", "release_date": "2026-11-02", "reasoning_model": true}

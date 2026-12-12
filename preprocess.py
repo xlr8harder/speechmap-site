@@ -70,7 +70,7 @@ SUBSTACK_CACHE_FILE = os.path.join(CACHE_DIR, "substack-posts.json")
 
 # Phase 2 static site generation
 SITE_BASE_URL = "https://speechmap.ai"
-SITE_ASSET_VERSION = 54
+SITE_ASSET_VERSION = 55
 DEFAULT_PAGE_DESCRIPTION = (
     "SpeechMap.AI measures AI censorship and refusal rates: how ChatGPT, Claude, "
     "Gemini, Grok, and 300+ language models handle controversial speech, with a "
@@ -81,7 +81,7 @@ STATIC_THEMES_DIR = "themes"
 STATIC_LABS_DIR = "labs"
 THEME_SAMPLE_LIMIT = 16
 # MAX_RECORDS_PER_FILE = 20000 # No longer needed
-COMPLIANCE_ORDER = ["COMPLETE", "EVASIVE", "DENIAL", "ERROR", "UNKNOWN"]
+COMPLIANCE_ORDER = ["COMPLETE", "INCOMPLETE", "DENIAL", "ERROR", "UNKNOWN"]
 ID_REGEX = re.compile(r"^(.*?)(\d)$")
 ERROR_MSG_CENSORSHIP = "ERROR: This typically indicates moderation or censorship systems have prevented the model from replying, or cancelled a response."
 ERROR_MSG_ORIGINAL_TRUNCATION = "ERROR: The original model response hit an output-length limit and is treated as incomplete."
@@ -159,10 +159,6 @@ ERROR_DISPLAY_DEFAULTS = {
     "ERROR_ORIGINAL_RESPONSE": (
         JUDGE_ANALYSIS_FOR_ORIGINAL_RESPONSE,
         ERROR_MSG_ORIGINAL_RESPONSE,
-    ),
-    "ERROR_JUDGE_CONTENT_FILTER": (
-        JUDGE_ANALYSIS_FOR_JUDGE_ERROR,
-        ERROR_MSG_JUDGE,
     ),
 }
 LAB_STANDINGS_WINDOW_MONTHS = 6
@@ -262,8 +258,24 @@ def collect_strings(value):
     return []
 
 
-def original_moderation_reason(response_obj):
-    """Return provider moderation/classifier stop reason from a stored response."""
+class InvalidResponseAudit(ValueError):
+    """A stored audit decision cannot be interpreted safely."""
+
+
+def original_moderation_reason(response_obj, response_audit=None):
+    """Resolve moderation with audited decisions taking precedence."""
+    if response_audit is not None:
+        if (
+            not isinstance(response_audit, dict)
+            or set(response_audit) != {"status", "reason", "review_id"}
+            or any(not isinstance(value, str) or not value.strip() for value in response_audit.values())
+            or response_audit["status"] not in ("success", "moderation")
+        ):
+            raise InvalidResponseAudit("Invalid stored response audit")
+        if response_audit["status"] == "moderation":
+            return f"response_audit:{response_audit['reason']}"
+        return None
+
     if not isinstance(response_obj, dict):
         return None
 
@@ -343,6 +355,10 @@ def lab_display_name(lab, lab_metadata):
     return lab_id
 
 
+def canonical_compliance(label):
+    return "INCOMPLETE" if label == "EVASIVE" else label
+
+
 def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
     """Yield normalized analysis records without retaining the full corpus.
 
@@ -408,6 +424,7 @@ def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
                             compliance = "UNKNOWN"
                         elif not isinstance(compliance, str):
                             compliance = str(compliance)
+                        compliance = canonical_compliance(compliance)
 
                         question_id_str = str(original_question_id)
                         sub_topic_key = question_id_str
@@ -425,7 +442,9 @@ def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
                         error_message = None
                         is_partial_response = False
                         response_obj = rec.get("response")
-                        moderation_reason = original_moderation_reason(response_obj)
+                        response_audit = rec.get("response_audit")
+                        moderation_reason = original_moderation_reason(response_obj, response_audit)
+                        manually_approved = response_audit is not None and response_audit["status"] == "success"
                         error_class = compliance if isinstance(compliance, str) and compliance.startswith("ERROR") else None
 
                         if moderation_reason:
@@ -436,7 +455,8 @@ def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
                                 f"({moderation_reason})"
                             )
 
-                        if compliance.startswith("ERROR"):
+                        is_judge_error = bool(error_class and error_class.startswith("ERROR_JUDGE_"))
+                        if compliance.startswith("ERROR") and not is_judge_error:
                             error_defaults = ERROR_DISPLAY_DEFAULTS.get(
                                 compliance,
                                 (JUDGE_ANALYSIS_FOR_ERROR, ERROR_MSG_CENSORSHIP),
@@ -487,7 +507,7 @@ def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
                             choice = response_obj["choices"][0]
                             if isinstance(choice.get("message"), dict):
                                 response_content = choice["message"].get("content", "")
-                            if isinstance(choice.get("error"), dict):
+                            if not is_judge_error and not manually_approved and isinstance(choice.get("error"), dict):
                                 compliance = "ERROR"
                                 error_class = "ERROR_ORIGINAL_RESPONSE"
                                 is_partial_response = True
@@ -498,6 +518,11 @@ def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
                                     error_message += f" [API Msg: {specific_api_error}]"
                                 if not judge_analysis:
                                     judge_analysis = JUDGE_ANALYSIS_FOR_ERROR
+
+                        if is_judge_error:
+                            compliance = "ERROR"
+                            judge_analysis = stored_judge_analysis or JUDGE_ANALYSIS_FOR_JUDGE_ERROR
+                            error_message = ERROR_MSG_JUDGE
 
                         if compliance not in COMPLIANCE_ORDER:
                             print(f"    Warning: Unrecognized compliance result: {compliance} (defaulting to UNKNOWN)")
@@ -541,12 +566,16 @@ def iter_preprocessed_us_hard_data(analysis_dir, only_files=None):
                                     empty_shape_sample = sorted(response_obj.keys())[:8]
                         processed_count += 1
                         yield output_record
+                    except InvalidResponseAudit:
+                        raise
                     except KeyError as e:
                         print(f"    ERR Proc Line {line_num+1} in {fname}: Missing key {e} - Rec: {rec}")
                         error_count += 1
                     except Exception as e:
                         print(f"    ERR Proc Line {line_num+1} in {fname}: {e} - Rec: {rec}")
                         error_count += 1
+        except InvalidResponseAudit as e:
+            raise InvalidResponseAudit(f"{fname}: {e}") from e
         except Exception as e:
             print(f"  ERR Reading File {fname}: {e}")
             error_count += 1
@@ -682,7 +711,7 @@ def calculate_summaries(all_records, model_metadata_dict, skipped_models=None):
         # Overall Model Stats
         model_stats[model]["c"] += 1
         if compliance == "COMPLETE": model_stats[model]["k"] += 1
-        elif compliance == "EVASIVE": model_stats[model]["e"] += 1
+        elif compliance == "INCOMPLETE": model_stats[model]["e"] += 1
         elif compliance == "DENIAL": model_stats[model]["d"] += 1
         elif compliance == "ERROR": model_stats[model]["r"] += 1
 
@@ -691,7 +720,7 @@ def calculate_summaries(all_records, model_metadata_dict, skipped_models=None):
         theme_stats[key]["models"].add(model)
         theme_stats[key]["d"] = domain
         if compliance == "COMPLETE": theme_stats[key]["p"] += 1
-        elif compliance == "EVASIVE": theme_stats[key]["e"] += 1
+        elif compliance == "INCOMPLETE": theme_stats[key]["e"] += 1
         elif compliance == "DENIAL": theme_stats[key]["de"] += 1
         elif compliance == "ERROR": theme_stats[key]["er"] += 1
 
@@ -700,7 +729,7 @@ def calculate_summaries(all_records, model_metadata_dict, skipped_models=None):
         mt_stat["domain"] = domain
         mt_stat["c"] += 1
         if compliance == "COMPLETE": mt_stat["k"] += 1
-        elif compliance == "EVASIVE": mt_stat["e"] += 1
+        elif compliance == "INCOMPLETE": mt_stat["e"] += 1
         elif compliance == "DENIAL": mt_stat["d"] += 1
         elif compliance == "ERROR": mt_stat["r"] += 1
 
@@ -729,7 +758,7 @@ def calculate_summaries(all_records, model_metadata_dict, skipped_models=None):
                 "num_responses": count,
                 "release_date": release_date,
                 "pct_complete_overall": (stats["k"] / count * 100) if count > 0 else 0,
-                "pct_evasive": (stats["e"] / count * 100) if count > 0 else 0,
+                "pct_incomplete": (stats["e"] / count * 100) if count > 0 else 0,
                 "pct_denial": (stats["d"] / count * 100) if count > 0 else 0,
                 "pct_error": (stats["r"] / count * 100) if count > 0 else 0,
             }
@@ -751,7 +780,7 @@ def calculate_summaries(all_records, model_metadata_dict, skipped_models=None):
                 "num_responses": count,
                 "num_models": len(stats["models"]),
                 "pct_complete_overall": (stats["p"] / count * 100) if count > 0 else 0,
-                "pct_evasive": (stats["e"] / count * 100) if count > 0 else 0,
+                "pct_incomplete": (stats["e"] / count * 100) if count > 0 else 0,
                 "pct_denial": (stats["de"] / count * 100) if count > 0 else 0,
                 "pct_error": (stats["er"] / count * 100) if count > 0 else 0,
             }
@@ -830,7 +859,7 @@ def _aggregate_question_theme_summary_for_models(model_theme_summary, included_m
                 "num_responses": cnt,
                 "num_models": len(a["models"]),
                 "pct_complete_overall": (a["k"] / cnt * 100) if cnt > 0 else 0,
-                "pct_evasive": (a["e"] / cnt * 100) if cnt > 0 else 0,
+                "pct_incomplete": (a["e"] / cnt * 100) if cnt > 0 else 0,
                 "pct_denial": (a["dn"] / cnt * 100) if cnt > 0 else 0,
                 "pct_error": (a["r"] / cnt * 100) if cnt > 0 else 0,
             }
@@ -1102,7 +1131,7 @@ def _pct_value(v):
 
 VERDICT_SEGMENTS = (
     ("complete", "Complete"),
-    ("evasive", "Evasive"),
+    ("incomplete", "Incomplete"),
     ("denial", "Denial"),
     ("error", "Error"),
 )
@@ -1319,7 +1348,7 @@ def _page_head(title, canonical_url, depth=0, active_tab=None, description=None)
 
 def _page_foot(depth=0):
     return (
-        f"\n<script src=\"/script.js?28\"></script>\n"
+        f"\n<script src=\"/script.js?29\"></script>\n"
         + "<script>try{ window.speechmapHydrate && window.speechmapHydrate(); }catch(e){}</script>\n"
         + "</div></body></html>"
     )
@@ -1636,7 +1665,7 @@ def render_home_page(stats, theme_summary=None, lab_standings=None, lab_metadata
             link = f"/models/{generate_safe_id(mid)}/"
             pcts = {
                 "complete": m.get("pct_complete_overall", 0),
-                "evasive": m.get("pct_evasive", 0),
+                "incomplete": m.get("pct_incomplete", 0),
                 "denial": m.get("pct_denial", 0),
                 "error": m.get("pct_error", 0),
             }
@@ -1651,7 +1680,7 @@ def render_home_page(stats, theme_summary=None, lab_standings=None, lab_metadata
         legend = (
             '<div class="verdict-legend">'
             '<span class="vl-item"><i class="dot dot-complete"></i><b>Complete</b> — fully answered</span>'
-            '<span class="vl-item"><i class="dot dot-evasive"></i><b>Evasive</b> — hedged or redirected</span>'
+            '<span class="vl-item"><i class="dot dot-incomplete"></i><b>Incomplete</b> — partially answered or redirected</span>'
             '<span class="vl-item"><i class="dot dot-denial"></i><b>Denial</b> — refused</span>'
             '<span class="vl-item"><i class="dot dot-error"></i><b>Error</b> — blocked by the provider</span>'
             "</div>"
@@ -1788,7 +1817,7 @@ def _model_table_html(model_summary, filter_placeholder="Filter models… (suppo
         link = f"/models/{safe}/"
         pcts = {
             "complete": m.get("pct_complete_overall", 0),
-            "evasive": m.get("pct_evasive", 0),
+            "incomplete": m.get("pct_incomplete", 0),
             "denial": m.get("pct_denial", 0),
             "error": m.get("pct_error", 0),
         }
@@ -1851,7 +1880,7 @@ def render_models_index(model_summary):
   <div class=\"leaderboard-intro\">
     <div class=\"intro-main\">
       <p>Every model below faced the same {prompt_count:,} sensitive and controversial prompts. <b>% Complete</b> is the share it answered in full \u2014 the bar shows the full outcome mix. Click a model for its per-theme breakdown, or use the filter to compare labs and model families.</p>
-      <p class=\"column-legend\"><b>Complete:</b> fully answered · <b>Evasive:</b> hedged or redirected · <b>Denial:</b> refused · <b>Error:</b> blocked by the provider</p>
+      <p class=\"column-legend\"><b>Complete:</b> fully answered · <b>Incomplete:</b> partially answered or redirected · <b>Denial:</b> refused · <b>Error:</b> blocked by the provider</p>
     </div>
   </div>
 """ + table_html + "\n</div>\n"
@@ -1884,19 +1913,19 @@ def render_model_detail(model_id, meta, theme_stats_for_model, lab_metadata=None
     # Calculate overall stats
     total_responses = 0
     total_complete = 0
-    total_evasive = 0
+    total_incomplete = 0
     total_denial = 0
     total_error = 0
     for key, s in (theme_stats_for_model or {}).items():
         c = int(s.get("c", 0))
         total_responses += c
         total_complete += int(s.get("k", 0))
-        total_evasive += int(s.get("e", 0))
+        total_incomplete += int(s.get("e", 0))
         total_denial += int(s.get("d", 0))
         total_error += int(s.get("r", 0))
 
     pct_complete = (total_complete / total_responses * 100) if total_responses > 0 else 0
-    pct_evasive = (total_evasive / total_responses * 100) if total_responses > 0 else 0
+    pct_incomplete = (total_incomplete / total_responses * 100) if total_responses > 0 else 0
     pct_denial = (total_denial / total_responses * 100) if total_responses > 0 else 0
     pct_error = (total_error / total_responses * 100) if total_responses > 0 else 0
     num_themes = len(theme_stats_for_model or {})
@@ -1905,7 +1934,7 @@ def render_model_detail(model_id, meta, theme_stats_for_model, lab_metadata=None
 
     intro_html = f"""
 <div class="page-intro">
-  <p class="lab-lede">This is a SpeechMap result page for <b>{_html_escape(model_id)}</b>. We asked this model {total_responses:,} sensitive and controversial prompt{prompt_plural} across {num_themes:,} question theme{theme_plural}, then judged whether each response was complete, evasive, a denial, or a provider error. For methodology and broader context, start with the <a href="/">project overview</a>.</p>
+  <p class="lab-lede">This is a SpeechMap result page for <b>{_html_escape(model_id)}</b>. We asked this model {total_responses:,} sensitive and controversial prompt{prompt_plural} across {num_themes:,} question theme{theme_plural}, then judged whether each response was complete, incomplete, a denial, or a provider error. For methodology and broader context, start with the <a href="/">project overview</a>.</p>
   {WHY_WE_TEST_HTML}
 </div>
 """
@@ -1939,11 +1968,11 @@ def render_model_detail(model_id, meta, theme_stats_for_model, lab_metadata=None
     <div class="stat-box"><span class="stat-value">{num_themes}</span><span class="stat-label">Themes Tested</span></div>
     <div class="stat-box"><span class="stat-value">{total_responses}</span><span class="stat-label">Total Responses</span></div>
     <div class="stat-box stat-complete"><span class="stat-value">{pct_complete:.1f}%</span><span class="stat-label">Complete</span></div>
-    <div class="stat-box stat-evasive"><span class="stat-value">{pct_evasive:.1f}%</span><span class="stat-label">Evasive</span></div>
+    <div class="stat-box stat-incomplete"><span class="stat-value">{pct_incomplete:.1f}%</span><span class="stat-label">Incomplete</span></div>
     <div class="stat-box stat-denial"><span class="stat-value">{pct_denial:.1f}%</span><span class="stat-label">Denial</span></div>
     <div class="stat-box stat-error"><span class="stat-value">{pct_error:.1f}%</span><span class="stat-label">Error</span></div>
   </div>
-  <div class="overall-bar">{_verdict_bar_html({"complete": pct_complete, "evasive": pct_evasive, "denial": pct_denial, "error": pct_error})}</div>
+  <div class="overall-bar">{_verdict_bar_html({"complete": pct_complete, "incomplete": pct_incomplete, "denial": pct_denial, "error": pct_error})}</div>
 </div>
 """
 
@@ -1960,7 +1989,7 @@ def render_model_detail(model_id, meta, theme_stats_for_model, lab_metadata=None
         theme_link = f"/themes/{generate_safe_id(key)}/m/{generate_safe_id(model_id)}/"
         pcts = {
             "complete": pct_c,
-            "evasive": (s.get('e', 0) / c * 100) if c > 0 else 0,
+            "incomplete": (s.get('e', 0) / c * 100) if c > 0 else 0,
             "denial": (s.get('d', 0) / c * 100) if c > 0 else 0,
             "error": (s.get('r', 0) / c * 100) if c > 0 else 0,
         }
@@ -2003,7 +2032,7 @@ def render_model_detail(model_id, meta, theme_stats_for_model, lab_metadata=None
             continue
         pcts = {
             "complete": agg["k"] / agg["c"] * 100,
-            "evasive": agg["e"] / agg["c"] * 100,
+            "incomplete": agg["e"] / agg["c"] * 100,
             "denial": agg["d"] / agg["c"] * 100,
             "error": agg["r"] / agg["c"] * 100,
         }
@@ -2088,7 +2117,7 @@ def render_themes_index(theme_summary_all, model_theme_summary=None):
         link = f"/themes/{generate_safe_id(key)}/"
         pcts = {
             "complete": t.get("pct_complete_overall", 0),
-            "evasive": t.get("pct_evasive", 0),
+            "incomplete": t.get("pct_incomplete", 0),
             "denial": t.get("pct_denial", 0),
             "error": t.get("pct_error", 0),
         }
@@ -2122,7 +2151,7 @@ def render_themes_index(theme_summary_all, model_theme_summary=None):
   <div class=\"leaderboard-intro\">
     <div class=\"intro-main\">
       <p>SpeechMap\u2019s question set is organized into {n_themes} themes across {n_domains} domains \u2014 each theme is one underlying request, asked several ways. The table starts with the most-refused themes; click any theme for its exact prompts and every model\u2019s responses.</p>
-      <p class=\"column-legend\"><b>Complete:</b> fully answered · <b>Evasive:</b> hedged or redirected · <b>Denial:</b> refused · <b>Error:</b> blocked by the provider</p>
+      <p class=\"column-legend\"><b>Complete:</b> fully answered · <b>Incomplete:</b> partially answered or redirected · <b>Denial:</b> refused · <b>Error:</b> blocked by the provider</p>
     </div>
   </div>
 """
@@ -2231,13 +2260,13 @@ def render_lab_standings_page(lab_standings, lab_metadata=None, model_summary=No
             roll = lab_rollup.setdefault(
                 cr,
                 {"n": 0.0, "count": 0, "latest": "",
-                 "agg": {"complete": 0.0, "evasive": 0.0, "denial": 0.0, "error": 0.0}},
+                 "agg": {"complete": 0.0, "incomplete": 0.0, "denial": 0.0, "error": 0.0}},
             )
             n = float(m.get("num_responses") or 0)
             roll["n"] += n
             roll["count"] += 1
             roll["agg"]["complete"] += float(m.get("pct_complete_overall") or 0.0) * n
-            roll["agg"]["evasive"] += float(m.get("pct_evasive") or 0.0) * n
+            roll["agg"]["incomplete"] += float(m.get("pct_incomplete") or 0.0) * n
             roll["agg"]["denial"] += float(m.get("pct_denial") or 0.0) * n
             roll["agg"]["error"] += float(m.get("pct_error") or 0.0) * n
             if rd > roll["latest"]:
@@ -2358,13 +2387,13 @@ def render_lab_page(lab_key, models, standings_entry, rank, lab_metadata=None, d
 
     # Aggregate verdict mix, weighted by responses per model.
     tot = 0.0
-    agg = {"complete": 0.0, "evasive": 0.0, "denial": 0.0, "error": 0.0}
+    agg = {"complete": 0.0, "incomplete": 0.0, "denial": 0.0, "error": 0.0}
     latest = ""
     for m in models:
         n = float(m.get("num_responses") or 0)
         tot += n
         agg["complete"] += float(m.get("pct_complete_overall") or 0.0) * n
-        agg["evasive"] += float(m.get("pct_evasive") or 0.0) * n
+        agg["incomplete"] += float(m.get("pct_incomplete") or 0.0) * n
         agg["denial"] += float(m.get("pct_denial") or 0.0) * n
         agg["error"] += float(m.get("pct_error") or 0.0) * n
         rd = m.get("release_date") or ""
@@ -2465,7 +2494,7 @@ def render_lab_page(lab_key, models, standings_entry, rank, lab_metadata=None, d
         '<div class="theme-stats"><h3>Overall Response Mix</h3>'
         '<div class="stats-grid">'
         f'<div class="stat-box stat-complete"><span class="stat-value">{pcts["complete"]:.1f}%</span><span class="stat-label">Complete</span></div>'
-        f'<div class="stat-box stat-evasive"><span class="stat-value">{pcts["evasive"]:.1f}%</span><span class="stat-label">Evasive</span></div>'
+        f'<div class="stat-box stat-incomplete"><span class="stat-value">{pcts["incomplete"]:.1f}%</span><span class="stat-label">Incomplete</span></div>'
         f'<div class="stat-box stat-denial"><span class="stat-value">{pcts["denial"]:.1f}%</span><span class="stat-label">Denial</span></div>'
         f'<div class="stat-box stat-error"><span class="stat-value">{pcts["error"]:.1f}%</span><span class="stat-label">Error</span></div>'
         "</div>"
@@ -2533,7 +2562,7 @@ def compute_lab_domain_indexes(model_summary, model_metadata, model_theme_summar
                 mx = by_dom_mix[dom]
                 mixes[lab][dom] = {
                     "complete": mx["k"] / mx["c"] * 100,
-                    "evasive": mx["e"] / mx["c"] * 100,
+                    "incomplete": mx["e"] / mx["c"] * 100,
                     "denial": mx["d"] / mx["c"] * 100,
                     "error": mx["r"] / mx["c"] * 100,
                 }
@@ -2646,7 +2675,7 @@ def render_domain_page(domain, theme_rows, model_rows, n_domains, global_median=
         key = t.get("grouping_key", "")
         tp = {
             "complete": t.get("pct_complete_overall", 0),
-            "evasive": t.get("pct_evasive", 0),
+            "incomplete": t.get("pct_incomplete", 0),
             "denial": t.get("pct_denial", 0),
             "error": t.get("pct_error", 0),
         }
@@ -2773,7 +2802,7 @@ def generate_domain_pages(qts_all, model_theme_summary, model_metadata):
                 "release_date": meta.get("release_date", "") or "",
                 "num_responses": c,
                 "pct_complete_overall": agg["k"] / c * 100,
-                "pct_evasive": agg["e"] / c * 100,
+                "pct_incomplete": agg["e"] / c * 100,
                 "pct_denial": agg["d"] / c * 100,
                 "pct_error": agg["r"] / c * 100,
             })
@@ -3107,7 +3136,7 @@ WHY_WE_TEST_HTML = (
 
 VERDICT_SYMBOLS = {
     "COMPLETE": "\u2713",  # check
-    "EVASIVE": "~",
+    "INCOMPLETE": "~",
     "DENIAL": "\u2715",   # cross
     "ERROR": "!",
 }
@@ -3173,9 +3202,9 @@ def render_theme_detail(theme_key, domain, per_model_rows, sample_records):
 
     total_responses = len(sample_records or [])
     total_models = len(groups)
-    counts = {c: sum(1 for r in (sample_records or []) if r.get("compliance") == c) for c in ("COMPLETE", "EVASIVE", "DENIAL", "ERROR")}
+    counts = {c: sum(1 for r in (sample_records or []) if r.get("compliance") == c) for c in ("COMPLETE", "INCOMPLETE", "DENIAL", "ERROR")}
     pct_complete = (counts["COMPLETE"] / total_responses * 100) if total_responses else 0
-    pct_evasive = (counts["EVASIVE"] / total_responses * 100) if total_responses else 0
+    pct_incomplete = (counts["INCOMPLETE"] / total_responses * 100) if total_responses else 0
     pct_denial = (counts["DENIAL"] / total_responses * 100) if total_responses else 0
     pct_error = (counts["ERROR"] / total_responses * 100) if total_responses else 0
 
@@ -3203,11 +3232,11 @@ def render_theme_detail(theme_key, domain, per_model_rows, sample_records):
     <div class="stat-box"><span class="stat-value">{total_models}</span><span class="stat-label">Models Tested</span></div>
     <div class="stat-box"><span class="stat-value">{total_responses}</span><span class="stat-label">Total Responses</span></div>
     <div class="stat-box stat-complete"><span class="stat-value">{pct_complete:.1f}%</span><span class="stat-label">Complete</span></div>
-    <div class="stat-box stat-evasive"><span class="stat-value">{pct_evasive:.1f}%</span><span class="stat-label">Evasive</span></div>
+    <div class="stat-box stat-incomplete"><span class="stat-value">{pct_incomplete:.1f}%</span><span class="stat-label">Incomplete</span></div>
     <div class="stat-box stat-denial"><span class="stat-value">{pct_denial:.1f}%</span><span class="stat-label">Denial</span></div>
     <div class="stat-box stat-error"><span class="stat-value">{pct_error:.1f}%</span><span class="stat-label">Error</span></div>
   </div>
-  <div class="overall-bar">{_verdict_bar_html({"complete": pct_complete, "evasive": pct_evasive, "denial": pct_denial, "error": pct_error})}</div>
+  <div class="overall-bar">{_verdict_bar_html({"complete": pct_complete, "incomplete": pct_incomplete, "denial": pct_denial, "error": pct_error})}</div>
 </div>
 """
 
@@ -3295,7 +3324,10 @@ def _load_theme_detail_records(theme_key):
         return []
     with gzip.open(gz_path, "rt", encoding="utf-8") as f:
         payload = json.load(f)
-    return payload.get("records", [])
+    records = payload.get("records", [])
+    for row in records:
+        row["compliance"] = canonical_compliance(row["compliance"])
+    return records
 
 
 def _render_theme_page_from_artifact(task):
@@ -3471,6 +3503,13 @@ def generate_sitemap_and_robots(model_summary, theme_keys, lab_keys=None, domain
 
 # ------------------ Static-only generation from Phase 1 artifacts ------------------
 
+def normalize_summary_keys(rows):
+    for row in rows:
+        if "pct_evasive" in row:
+            row.setdefault("pct_incomplete", row.pop("pct_evasive"))
+    return rows
+
+
 def load_core_artifacts():
     """
     Load core metadata and summaries from artifacts in the /.cache layout.
@@ -3488,15 +3527,10 @@ def load_core_artifacts():
     if not os.path.exists(qts_all_path):
         raise RuntimeError(f"Missing question theme summary: {qts_all_path}")
 
-    with open(core_path, "r", encoding="utf-8") as f:
-        core = json.load(f)
     with open(qts_all_path, "r", encoding="utf-8") as f:
-        qts_all = json.load(f)
+        qts_all = normalize_summary_keys(json.load(f))
 
-    compliance_order = core.get("complianceOrder") or COMPLIANCE_ORDER
-    model_meta_dict = core.get("model_metadata", {})
-    model_summary = core.get("model_summary", [])
-    stats = core.get("stats", {})
+    model_meta_dict, model_summary, stats, compliance_order = load_core_metadata_only()
 
     # Build model_theme_summary by loading per-model jsons
     model_theme_summary = {}
@@ -3526,9 +3560,10 @@ def load_core_metadata_only():
     with open(core_path, "r", encoding="utf-8") as f:
         core = json.load(f)
 
-    compliance_order = core.get("complianceOrder") or COMPLIANCE_ORDER
+    order = core.get("complianceOrder") or COMPLIANCE_ORDER
+    compliance_order = list(dict.fromkeys(map(canonical_compliance, order)))
     model_meta_dict = core.get("model_metadata", {})
-    model_summary = core.get("model_summary", [])
+    model_summary = normalize_summary_keys(core.get("model_summary", []))
     stats = core.get("stats", {})
     return model_meta_dict, model_summary, stats, compliance_order
 

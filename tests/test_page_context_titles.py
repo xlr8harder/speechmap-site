@@ -33,7 +33,7 @@ def test_models_index_title_and_description_are_search_readable():
                 "release_date": "2026-06-16",
                 "num_responses": 2120,
                 "pct_complete_overall": 77.8,
-                "pct_evasive": 2.3,
+                "pct_incomplete": 2.3,
                 "pct_denial": 19.9,
                 "pct_error": 0.0,
             }

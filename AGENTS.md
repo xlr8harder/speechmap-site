@@ -3,7 +3,7 @@
 ## Project Structure & Modules
 - `/preprocess.py` — static generator; writes the complete deployable site under ignored `/dist/`, never into the source root.
 - `/script.js` — hydrates the data tables (sort/filter, owned code — no table library) and the timeline (Chart.js).
-- `/style.css` — site styles; keep lean, no SPA-only rules. Verdict colors live in CSS vars (`--v-complete`, `--v-evasive`, `--v-denial`, `--v-error`).
+- `/style.css` — site styles; keep lean, no SPA-only rules. Verdict colors live in CSS vars (`--v-complete`, `--v-incomplete`, `--v-denial`, `--v-error`).
 - `/dist/data/` — generated runtime JSON used by the client (e.g., `metadata-core.json`) and theme shards. Do not commit.
 - `/.cache/` — build-only artifacts for static generation: `question-theme-summary/`, `model-themes/`, `theme_details/`. Do not commit.
 - `/functions/` — Cloudflare Pages Functions (file path = route). The pair
@@ -108,7 +108,7 @@ capture only the top of the page.
 - Validate manually on top of that:
   - Front page sections and order match spec; computed “What’s Available” values render.
   - Models/Themes: prerendered tables sort/filter after hydration; stacked
-    verdict bars render (Complete green, Evasive yellow, Denial red, Error purple).
+  verdict bars render (Complete green, Incomplete yellow, Denial red, Error purple).
   - Mobile (~390px): nav is a single scrollable row; table rows collapse to cards
     with the sort toolbar visible.
   - Theme detail: padded content area; OpenRouter link + external icon present.

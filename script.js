@@ -1,7 +1,7 @@
 // script.js (client hydration)
 const JUDGMENT_KEYS = {
   'pct_complete_overall': { label: '% Complete' },
-  'pct_evasive':          { label: '% Evasive' },
+  'pct_incomplete':          { label: '% Incomplete' },
   'pct_denial':           { label: '% Denial' },
   'pct_error':            { label: '% Error' }
 };

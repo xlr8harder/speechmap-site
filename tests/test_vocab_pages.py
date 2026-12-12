@@ -94,7 +94,7 @@ def test_model_checker_deeplink_extracts_snippet(page, site_url):
 
 
 def test_first_uses_panel_for_rare_word(page, site_url):
-    page.goto(f"{site_url}/experiments/vocab/?w=voss")
+    page.goto(f"{site_url}/experiments/vocab/?w=cringing")
     page.wait_for_selector(".fu-rows .trend-row", timeout=10000)
     rows = page.eval_on_selector_all(".fu-rows .trend-row", "els => els.length")
     assert rows >= 3

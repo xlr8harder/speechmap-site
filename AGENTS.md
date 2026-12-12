@@ -60,7 +60,7 @@ capture only the top of the page.
   the wordmark's "Map". Meaning is carried by form, not hue — colored TEXT is
   navigation, colored MARKS are data. Ink `#0f172a` for content, slate grays
   for secondary. No second blue, ever.
-- **Verdict colors are reserved.** `--v-complete/-evasive/-denial/-error`
+- **Verdict colors are reserved.** `--v-complete/-incomplete/-denial/-error`
   (validated for contrast + colorblind separation) mean outcomes and nothing
   else. Compact badges use soft tints (light bg, dark colored text) with the
   symbols ✓ ~ ✕ ! (never bare letters — E collided). Run new palettes through

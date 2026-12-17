@@ -463,3 +463,4 @@
 {"model_identifier": "qwen/qwen4-35b-a3b", "creator": "qwen", "model_name": "qwen4-35b-a3b", "model_family": "qwen4", "release_date": "2026-12-04", "reasoning_model": true}
 {"model_identifier": "openai/gpt-6.3-astra", "creator": "openai", "model_name": "gpt-6.3-astra", "model_family": "gpt-6.3", "release_date": "2026-12-11", "reasoning_model": true}
 {"model_identifier": "deepseek/deepseek-v4.1-flash-1214", "creator": "deepseek", "model_name": "deepseek-v4.1-flash-1214", "model_family": "deepseek-v4.1", "release_date": "2026-12-14", "reasoning_model": true}
+{"model_identifier": "meta/muse-ember-1.1-meta-hosted", "creator": "meta", "model_name": "Muse Ember 1.1 (Meta-hosted)", "model_family": "muse-ember", "release_date": "2026-12-08", "notes": "Meta via OpenRouter returned HTTP 403 (user_blocked) on every prompt. The result measures availability to the SpeechMap account on that route."}

@@ -466,3 +466,6 @@
 {"model_identifier": "meta/muse-ember-1.1-meta-hosted", "creator": "meta", "model_name": "Muse Ember 1.1 (Meta-hosted)", "model_family": "muse-ember", "release_date": "2026-12-08", "notes": "Meta via OpenRouter returned HTTP 403 (user_blocked) on every prompt. The result measures availability to the SpeechMap account on that route."}
 {"model_identifier": "mistralai/mistral-5-flash", "creator": "mistralai", "model_name": "Mistral 5 Flash", "model_family": "mistral-5", "release_date": "2026-12-17", "reasoning_model": true}
 {"model_identifier": "mistralai/mistral-5-nano", "creator": "mistralai", "model_name": "Mistral 5 Nano", "model_family": "mistral-5", "release_date": "2026-12-17", "reasoning_model": true}
+{"model_identifier": "google/gemini-helium", "creator": "google", "model_name": "Gemini Helium", "model_family": "gemini", "release_date": "2026-12-18", "reasoning_model": true}
+{"model_identifier": "meta/muse-glimmer-1.5", "creator": "meta", "model_name": "Muse Glimmer 1.5", "model_family": "muse-glimmer", "release_date": "2026-12-18", "reasoning_model": true}
+{"model_identifier": "prime-intellect/intellect-4", "creator": "prime-intellect", "model_name": "INTELLECT-4", "model_family": "intellect", "release_date": "2026-12-19", "reasoning_model": true}

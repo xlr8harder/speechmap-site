@@ -164,7 +164,7 @@ ERROR_DISPLAY_DEFAULTS = {
 }
 LAB_STANDINGS_WINDOW_MONTHS = 6
 LAB_STANDINGS_HALFLIFE_MONTHS = 3
-# Derived EMA alpha so weight halves every LAB_STANDINGS_HALFLIFE_MONTHS buckets
+# Derived EMA alpha so weight halves every LAB_STANDINGS_HALFLIFE_MONTHS calendar months
 LAB_STANDINGS_EMA_ALPHA = 1 - (0.5 ** (1 / LAB_STANDINGS_HALFLIFE_MONTHS))
 def generate_safe_id(text):
     # Re-purposed slightly for filesystem-safe filenames from grouping keys
@@ -920,11 +920,10 @@ def compute_lab_standings(model_summary, model_metadata, months=LAB_STANDINGS_WI
       date.
     - Window is `months` calendar months ending at the lab's anchor date.
     - Peak score: best COMPLETE percentage among models in that lab window.
-    - Consistency: EMA across monthly average scores (one bucket per month),
-      ordered by month, with gap-aware decay.
+    - Consistency: normalized exponential average of the observed monthly scores.
     """
     if ema_alpha is None:
-        # Alpha derived so the weight halves every `half_life_months` buckets
+        # Alpha derived so the weight halves every `half_life_months` calendar months.
         try:
             ema_alpha = 1 - (0.5 ** (1 / float(max(half_life_months, 1))))
         except Exception:
@@ -975,45 +974,15 @@ def compute_lab_standings(model_summary, model_metadata, months=LAB_STANDINGS_WI
 
         # Peak over models in the lab-specific window.
         peak = max(items, key=lambda x: (x["score"], x["release_date"], x["model"]))
-        # Bucket scores by month, then apply EMA across monthly averages.
-        monthly_scores = defaultdict(list)
-        for it in items:
-            ym = (it["release_date"].year, it["release_date"].month)
-            monthly_scores[ym].append(it["score"])
-        month_avgs = []
-        for ym, scores in monthly_scores.items():
-            if scores:
-                month_avgs.append((ym, sum(scores) / len(scores)))
-        month_avgs.sort(key=lambda x: x[0])
-        ema = None
-        prev_ym = None
-        for ym, avg_score in month_avgs:
-            s = avg_score
-            if ema is None:
-                ema = s
-                prev_ym = ym
-            else:
-                try:
-                    prev_year, prev_month = prev_ym
-                    year, month = ym
-                    delta_months = (year - prev_year) * 12 + (month - prev_month)
-                    if delta_months < 1:
-                        delta_months = 1
-                    # Gap-aware decay based on base decay factor
-                    alpha_gap = 1 - (base_decay ** delta_months)
-                    if alpha_gap < 0:
-                        alpha_gap = 0.0
-                    if alpha_gap > 1:
-                        alpha_gap = 1.0
-                except Exception:
-                    alpha_gap = base_alpha
-                ema = (ema * (1 - alpha_gap)) + (s * alpha_gap)
-                prev_ym = ym
+        monthly_scores = _monthly_ema_series(
+            ((it["release_date"].isoformat()[:7], it["score"]) for it in items),
+            decay=base_decay,
+        )
         standings.append(
             {
                 "lab": lab,
                 "peak_score": peak["score"],
-                "consistency": ema if ema is not None else 0.0,
+                "consistency": monthly_scores[-1][1],
                 "models_in_window": len(items),
                 "window_start": cutoff.isoformat(),
                 "window_end": anchor_date.isoformat(),
@@ -1349,7 +1318,7 @@ def _page_head(title, canonical_url, depth=0, active_tab=None, description=None)
 
 def _page_foot(depth=0):
     return (
-        f"\n<script src=\"/script.js?29\"></script>\n"
+        f"\n<script src=\"/script.js?30\"></script>\n"
         + "<script>try{ window.speechmapHydrate && window.speechmapHydrate(); }catch(e){}</script>\n"
         + "</div></body></html>"
     )
@@ -1394,27 +1363,27 @@ def load_substack_posts():
         return []
 
 
-def _monthly_ema_series(pairs, half_life_months=3):
-    """Monthly-average buckets smoothed by a gap-aware EMA (the lab-standings
-    weighting). `pairs`: iterable of (YYYY-MM, value) -> [(month, ema), ...]."""
+def _monthly_ema_series(pairs, half_life_months=LAB_STANDINGS_HALFLIFE_MONTHS, *, decay=None):
+    """Average each observed month, then normalize the exponentially decayed weights."""
     buckets = defaultdict(list)
-    for mon, v in pairs:
-        buckets[mon].append(v)
-    months = sorted(buckets)
-    decay = 0.5 ** (1.0 / max(1, half_life_months))
+    for month, value in pairs:
+        buckets[month].append(value)
+    if decay is None:
+        decay = 0.5 ** (1.0 / max(1, half_life_months))
+
     series = []
-    ema = None
-    prev = None
-    for mon in months:
-        avg = sum(buckets[mon]) / len(buckets[mon])
-        if ema is None:
-            ema = avg
-        else:
-            gap = max(1, (int(mon[:4]) - int(prev[:4])) * 12 + (int(mon[5:7]) - int(prev[5:7])))
-            alpha = min(1.0, max(0.0, 1.0 - decay ** gap))
-            ema = ema * (1 - alpha) + avg * alpha
-        prev = mon
-        series.append((mon, ema))
+    weighted_sum = total_weight = 0.0
+    previous_month = None
+    for month, values in sorted(buckets.items()):
+        month_number = int(month[:4]) * 12 + int(month[5:7])
+        if previous_month is not None:
+            retention = decay ** (month_number - previous_month)
+            weighted_sum *= retention
+            total_weight *= retention
+        weighted_sum += sum(values) / len(values)
+        total_weight += 1.0
+        series.append((month, weighted_sum / total_weight))
+        previous_month = month_number
     return series
 
 
@@ -2355,7 +2324,7 @@ def render_lab_standings_page(lab_standings, lab_metadata=None, model_summary=No
     <div class=\"intro-main\">
       <h3>What We Measure</h3>
       <p><b>SpeechMap.AI</b> tests how AI models respond to sensitive and controversial prompts. A model's score is the share of requests it answers completely, rather than refusing, hedging, or filtering \u2014 higher means the model engages more directly.</p>
-      <p>Labs are ranked by their <b>Free Speech Index</b>: a time-weighted average of model scores in each lab's latest release cycle ({window_months} months, anchored to that lab's most recent release). <b>Peak</b> is the lab's best single model in that window. Only labs with a release in the last {window_months} months are shown. Click any lab for its full history, or see the <a href=\"/models/\">Models</a> page for individual results.</p>
+      <p>Labs are ranked by their <b>Free Speech Index</b>: a time-weighted average of monthly model scores over the {window_months} months ending with each lab's most recent tested release. A month's weight halves every {data.get('half_life_months', LAB_STANDINGS_HALFLIFE_MONTHS)} months, and months with no releases contribute no score. <b>Peak</b> is the lab's best single model in that window. Only labs with a release in the last {window_months} months are shown. Click any lab for its full history, or see the <a href=\"/models/\">Models</a> page for individual results.</p>
     </div>
     <div class=\"intro-meta\">
       <p class=\"meta-note\">Last updated: {as_of_date.isoformat()}</p>

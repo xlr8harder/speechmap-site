@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from conftest import REPO_ROOT
 
 
@@ -85,3 +87,23 @@ def test_metric_select_updates_url(page, site_url):
     page.select_option("#timeline-metric-filter", "pct_denial")
     page.wait_for_url("**?metric=pct_denial")
     wait_for_chart(page)
+
+
+
+def test_timeline_trend_normalizes_release_months_and_calendar_gaps(page, site_url):
+    releases = [("2026-01-03", 0), ("2026-01-15", 100), ("2026-04-15", 80), ("2026-07-15", 20)]
+    model_metadata = {}
+    model_summary = []
+    for index, (day, score) in enumerate(releases):
+        model = f"example/model-{index}"
+        model_metadata[model] = {"creator": "example", "release_date": day}
+        model_summary.append({"model": model, "pct_complete_overall": score})
+    page.route(
+        "**/data/metadata-core.json*",
+        lambda route: route.fulfill(json={"model_metadata": model_metadata, "model_summary": model_summary}),
+    )
+
+    page.goto(site_url + "/timeline/")
+    wait_for_chart(page)
+    values = page.evaluate("() => window.__timelineChart.data.datasets[1].data.map(point => point.y)")
+    assert values == pytest.approx([50, (25 + 80) / 1.5, (12.5 + 40 + 20) / 1.75])

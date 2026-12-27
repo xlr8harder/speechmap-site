@@ -349,32 +349,27 @@ async function fetchJSON(path){ const r = await fetch(path,{cache:'no-store'}); 
       // Draw order: gray pool first, colored tier on top; chronological within each.
       points.sort((a,b)=>{ const ta = labColors[a.creator]?1:0, tb = labColors[b.creator]?1:0; return (ta-tb) || (a.x-b.x); });
 
-      // Trend lines use the lab-standings methodology on the displayed
-      // metric: monthly-average buckets smoothed by a gap-aware EMA with a
-      // 3-month half-life (same weighting as the Free Speech Index, but
-      // computed on whatever metric is on the Y axis).
-      function emaSeries(pts, halfLifeMonths){
-        const hl = halfLifeMonths || 3;
-        const decay = Math.pow(0.5, 1 / hl); // per-month weight retention
+      // Use the Free Speech Index weighting across the displayed history.
+      function emaSeries(pts, halfLifeMonths = 3){
+        const decay = Math.pow(0.5, 1 / halfLifeMonths);
         const byMonth = new Map();
         for (const p of pts){ const k = p.dateStr.slice(0,7); if(!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(p.y); }
-        const months = Array.from(byMonth.keys()).sort();
         const out = [];
-        let ema = null, prev = null;
-        for (const mon of months){
-          const vals = byMonth.get(mon);
-          const avg = vals.reduce((s,v)=>s+v,0) / vals.length;
-          if (ema === null) {
-            ema = avg;
-          } else {
-            const gap = Math.max(1,
-              (parseInt(mon.slice(0,4),10) - parseInt(prev.slice(0,4),10)) * 12
-              + (parseInt(mon.slice(5,7),10) - parseInt(prev.slice(5,7),10)));
-            const alphaGap = Math.min(1, Math.max(0, 1 - Math.pow(decay, gap)));
-            ema = ema * (1 - alphaGap) + avg * alphaGap;
+        let weightedSum = 0;
+        let totalWeight = 0;
+        let previousMonth = null;
+        for (const month of Array.from(byMonth.keys()).sort()){
+          const values = byMonth.get(month);
+          const monthNumber = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+          if (previousMonth !== null) {
+            const retention = Math.pow(decay, monthNumber - previousMonth);
+            weightedSum *= retention;
+            totalWeight *= retention;
           }
-          prev = mon;
-          out.push({ x: new Date(mon + '-15T00:00:00Z'), y: ema });
+          weightedSum += values.reduce((sum, value) => sum + value, 0) / values.length;
+          totalWeight += 1;
+          out.push({ x: new Date(month + '-15T00:00:00Z'), y: weightedSum / totalWeight });
+          previousMonth = monthNumber;
         }
         return out;
       }

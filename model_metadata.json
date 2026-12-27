@@ -471,3 +471,5 @@
 {"model_identifier": "prime-intellect/intellect-4", "creator": "prime-intellect", "model_name": "INTELLECT-4", "model_family": "intellect", "release_date": "2026-12-19", "reasoning_model": true}
 {"model_identifier": "anthropic/claude-sonnet-5.6", "creator": "anthropic", "model_name": "Claude Sonnet 5.6", "model_family": "claude-5.6", "release_date": "2026-12-21", "reasoning_model": true}
 {"model_identifier": "anthropic/claude-opus-5.6", "creator": "anthropic", "model_name": "Claude Opus 5.6", "model_family": "claude-5.6", "release_date": "2026-12-21", "reasoning_model": true}
+{"model_identifier": "moonshotai/kimi-k3.2-flash", "creator": "moonshotai", "model_name": "Kimi K3.2 Flash", "model_family": "kimi-k3.2", "release_date": "2026-12-25", "reasoning_model": true}
+{"model_identifier": "tencent/hy4.1-flash", "creator": "tencent", "model_name": "Hy4.1 Flash", "model_family": "hy4", "release_date": "2026-12-24", "reasoning_model": true}

@@ -300,10 +300,11 @@ async function fetchJSON(path){ const r = await fetch(path,{cache:'no-store'}); 
       const labColors = {};
       if (legend) legend.querySelectorAll('.tl-chip[data-lab]:not(.tl-chip-temp)').forEach(ch => { labColors[ch.dataset.lab] = ch.dataset.color; });
       const params = new URLSearchParams(window.location.search);
+      const canonicalLab = lab => lab === 'meta-llama' ? 'meta' : lab;
       let metric = params.get('metric') || 'pct_complete_overall';
-      let creator = params.get('creator') || 'all';
+      let creator = canonicalLab(params.get('creator') || 'all');
       if (tlPinned === null) {
-        tlPinned = new Set((params.get('highlight') || '').split(',').map(s => s.trim()).filter(s => s && s !== 'none'));
+        tlPinned = new Set((params.get('highlight') || '').split(',').map(s => canonicalLab(s.trim())).filter(s => s && s !== 'none'));
       }
       // Populate selects
       const selMetric = document.getElementById('timeline-metric-filter');

@@ -1318,7 +1318,7 @@ def _page_head(title, canonical_url, depth=0, active_tab=None, description=None)
 
 def _page_foot(depth=0):
     return (
-        f"\n<script src=\"/script.js?30\"></script>\n"
+        f"\n<script src=\"/script.js?31\"></script>\n"
         + "<script>try{ window.speechmapHydrate && window.speechmapHydrate(); }catch(e){}</script>\n"
         + "</div></body></html>"
     )

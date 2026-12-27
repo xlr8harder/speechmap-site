@@ -52,3 +52,22 @@ def test_qwen_models_are_grouped_under_alibaba(page, site_url):
 
     page.goto(site_url + "/labs/")
     assert page.locator('.leaderboard-table td.lab-name a[href="/labs/qwen/"]').count() == 0
+
+
+def test_llama_and_muse_models_are_grouped_under_meta(page, site_url):
+    response = page.request.get(site_url + "/data/metadata-core.json")
+    assert response.ok
+    data = response.json()
+    llama = {row["model"] for row in data["model_summary"] if row["model"].startswith("meta-llama/")}
+    muse = {row["model"] for row in data["model_summary"] if row["model"].startswith("meta/")}
+    assert llama and muse
+    assert {data["model_metadata"][model]["creator"] for model in llama | muse} == {"meta"}
+
+    page.goto(site_url + "/labs/meta/")
+    models = page.eval_on_selector_all(
+        ".sm-table tbody tr",
+        "rows => rows.map(row => row.getAttribute('data-s-model'))",
+    )
+    assert llama | muse <= set(models)
+    page.goto(site_url + "/labs/")
+    assert page.locator('a[href="/labs/meta-llama/"]').count() == 0

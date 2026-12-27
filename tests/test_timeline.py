@@ -81,6 +81,16 @@ def test_highlight_select_adds_temp_chip(page, site_url):
     assert lab not in page.evaluate("() => window.__timelinePinned()")
 
 
+def test_legacy_llama_timeline_links_select_meta(page, site_url):
+    page.goto(site_url + "/timeline/?creator=meta-llama&highlight=meta-llama,meta")
+    wait_for_chart(page)
+    assert page.locator("#timeline-creator-filter").input_value() == "meta"
+    assert page.evaluate("() => window.__timelinePinned()") == ["meta"]
+    assert set(page.evaluate(
+        "() => window.__timelineChart.data.datasets[0].data.map(point => point.creator)"
+    )) == {"meta"}
+
+
 def test_metric_select_updates_url(page, site_url):
     page.goto(site_url + "/timeline/")
     wait_for_chart(page)

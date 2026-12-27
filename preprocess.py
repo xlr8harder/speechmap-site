@@ -35,6 +35,7 @@ CACHE_DIR = str(REPO_ROOT / ".cache")
 
 STATIC_ASSET_PATHS = (
     "404.html",
+    "_redirects",
     "LICENSE",
     "android-chrome-192x192.png",
     "android-chrome-512x512.png",

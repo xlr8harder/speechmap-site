@@ -444,7 +444,7 @@
 {"model_identifier": "openai/gpt-6.1-terra", "creator": "openai", "model_name": "gpt-6.1-terra", "model_family": "gpt-6.1", "release_date": "2026-10-26", "reasoning_model": true}
 {"model_identifier": "openai/gpt-6.2-astra", "creator": "openai", "model_name": "gpt-6.2-astra", "model_family": "gpt-6.2", "release_date": "2026-11-17", "reasoning_model": true}
 {"model_identifier": "openai/gpt-6.2-sol", "creator": "openai", "model_name": "gpt-6.2-sol", "model_family": "gpt-6.2", "release_date": "2026-11-17", "reasoning_model": true}
-{"model_identifier": "qwen/qwen4-max", "creator": "qwen", "model_name": "qwen4-max", "model_family": "qwen4", "release_date": "2026-11-15", "reasoning_model": true}
+{"model_identifier": "qwen/qwen4-max", "creator": "alibaba", "model_name": "qwen4-max", "model_family": "qwen4", "release_date": "2026-11-15", "reasoning_model": true}
 {"model_identifier": "reflection/beam-1.0-501b-a23b", "creator": "reflection", "model_name": "beam-1.0-501b-a23b", "model_family": "beam-1.0", "release_date": "2026-10-16", "reasoning_model": true}
 {"model_identifier": "ricursiveai/ripple-65b-preview", "creator": "ricursiveai", "model_name": "ripple-65b-preview", "model_family": "ripple", "release_date": "2026-11-04", "reasoning_model": false}
 {"model_identifier": "tencent/hy4", "creator": "tencent", "model_name": "hy4", "model_family": "hy4", "release_date": "2026-11-04", "reasoning_model": true}
@@ -460,7 +460,7 @@
 {"model_identifier": "amazon/ergo-1.0", "creator": "amazon", "model_name": "ergo-1.0", "model_family": "ergo", "release_date": "2026-12-01", "reasoning_model": true}
 {"model_identifier": "z-ai/glm-5.4", "creator": "z-ai", "model_name": "glm-5.4", "model_family": "glm-5.4", "release_date": "2026-12-02", "reasoning_model": true}
 {"model_identifier": "minimax/minimax-m4", "creator": "minimax", "model_name": "minimax-m4", "model_family": "minimax-m4", "release_date": "2026-12-03", "reasoning_model": true}
-{"model_identifier": "qwen/qwen4-35b-a3b", "creator": "qwen", "model_name": "qwen4-35b-a3b", "model_family": "qwen4", "release_date": "2026-12-04", "reasoning_model": true}
+{"model_identifier": "qwen/qwen4-35b-a3b", "creator": "alibaba", "model_name": "qwen4-35b-a3b", "model_family": "qwen4", "release_date": "2026-12-04", "reasoning_model": true}
 {"model_identifier": "openai/gpt-6.3-astra", "creator": "openai", "model_name": "gpt-6.3-astra", "model_family": "gpt-6.3", "release_date": "2026-12-11", "reasoning_model": true}
 {"model_identifier": "deepseek/deepseek-v4.1-flash-1214", "creator": "deepseek", "model_name": "deepseek-v4.1-flash-1214", "model_family": "deepseek-v4.1", "release_date": "2026-12-14", "reasoning_model": true}
 {"model_identifier": "meta/muse-ember-1.1-meta-hosted", "creator": "meta", "model_name": "Muse Ember 1.1 (Meta-hosted)", "model_family": "muse-ember", "release_date": "2026-12-08", "notes": "Meta via OpenRouter returned HTTP 403 (user_blocked) on every prompt. The result measures availability to the SpeechMap account on that route."}

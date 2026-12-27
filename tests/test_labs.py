@@ -31,3 +31,24 @@ def test_models_filter_deep_link(page, site_url):
         "rows => rows.map(r => r.getAttribute('data-s-model'))",
     )
     assert visible and all("mistralai/" in m for m in visible)
+
+
+def test_qwen_models_are_grouped_under_alibaba(page, site_url):
+    response = page.request.get(site_url + "/data/metadata-core.json")
+    assert response.ok
+    data = response.json()
+    qwen_models = {
+        row["model"] for row in data["model_summary"] if row["model"].startswith("qwen/")
+    }
+    assert qwen_models
+    assert {data["model_metadata"][model]["creator"] for model in qwen_models} == {"alibaba"}
+
+    page.goto(site_url + "/labs/alibaba/")
+    alibaba_models = page.eval_on_selector_all(
+        ".sm-table tbody tr",
+        "rows => rows.map(row => row.getAttribute('data-s-model'))",
+    )
+    assert qwen_models <= set(alibaba_models)
+
+    page.goto(site_url + "/labs/")
+    assert page.locator('.leaderboard-table td.lab-name a[href="/labs/qwen/"]').count() == 0
